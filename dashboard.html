@@ -6,10 +6,9 @@
 </div>
 <script type="module">
 import { requireUser, logout, db, doc, getDoc, DEMO_MODE } from "./js/firebase.js";
-import { onAuthStateChanged, auth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-document.getElementById("demo").insertAdjacentHTML("afterbegin", DEMO_MODE ? '<div class="demo-banner"><span class="lds"><div></div></span>Demo mode — signed in as Demo User</div>' : "");
-const out=document.getElementById("out");
-out.addEventListener("click",()=>{out.classList.add("loading");out.textContent="Signing out…";logout();});
+document.getElementById("demo").insertAdjacentHTML("afterbegin", DEMO_MODE ? '<div class="demo-banner">Demo mode: signed in as Demo User</div>' : "");
+const out = document.getElementById("out");
+out.addEventListener("click", () => { out.classList.add("loading"); out.textContent = "Signing out…"; logout(); });
 requireUser(async u => {
   document.getElementById("hi").textContent = "Hello, " + (u.displayName || u.email);
   const s = await getDoc(doc(db, "books", u.uid)), box = document.getElementById("box");

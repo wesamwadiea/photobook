@@ -3,11 +3,10 @@
 <body><div class="hero">
   <h1>Save the moment to live it every time</h1>
   <p>Lovely photos carry lovely moments</p>
-  <a href="signin.html" class="btn" id="go" style="margin-top:28px;font-size:1.1rem;padding:14px 32px">Sign in with Google →</a><p id="msg"></p>
+  <a href="signin.html" class="btn" style="margin-top:28px;background:#fff;color:#7a4dff;font-size:1.1rem;padding:14px 32px">Sign in with Google →</a>
 </div>
 <script type="module">
-import { login, auth, isAdmin } from "./js/firebase.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-onAuthStateChanged(auth, u => { if (u) location.href = isAdmin(u) ? "admin.html" : "dashboard.html"; });
-document.getElementById("go").onclick = () => login().catch(e => document.getElementById("msg").textContent = e.message);
+import { watchAuth, isAdmin } from "./js/firebase.js";
+// Already signed in? Skip straight to the right home page.
+watchAuth(u => { if (u) location.href = isAdmin(u) ? "admin.html" : "dashboard.html"; });
 </script></body></html>

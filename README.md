@@ -2,7 +2,8 @@
 
 | File | Purpose |
 |---|---|
-| index.html | Landing + "Sign in with Google" |
+| index.html | Landing page (colorful, links to sign-in) |
+| signin.html | Sign in with Google |
 | dashboard.html | User home (create / continue / preview) |
 | editor.html | Page count, layouts, split sizes, photo upload, text, save |
 | preview.html | User's flip preview (arrows or swipe) |
@@ -29,3 +30,6 @@
 - Gallery access: the "+" button opens the device photo picker; the browser/phone handles permission, no extra code needed.
 - Admin download is one zip containing a folder named after the Gmail name before "@", with 1.jpg, 2.jpg, ... Browsers cannot silently create folders on disk, so the zip is the reliable way.
 - Photos are resized to 2000px; the export is 3000x2000 per page. For real print quality, raise the 2000 in editor.html and the size in renderJpg.
+
+## Demo mode
+While js/firebase.js still has the YOUR_... placeholders, the site runs in demo mode (data kept in this browser, fake Google sign-in). To try the admin side in demo mode, add "demo@gmail.com" to ADMIN_EMAILS. Paste your real Firebase config to switch to the real thing.
