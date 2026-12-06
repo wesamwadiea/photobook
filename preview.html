@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="wrap"><div id="demo"></div>
+  <div class="bar"><a class="btn alt" href="editor.html">← Back to editing</a></div>
+  <div class="card" id="v">Loading…</div>
+</div>
+<script type="module">
+import { requireUser, db, doc, getDoc, DEMO_MODE } from "./js/firebase.js";
+import { initViewer } from "./js/viewer.js";
+document.getElementById("demo").insertAdjacentHTML("afterbegin", DEMO_MODE ? '<div class="demo-banner"><span class="lds"><div></div></span>Demo mode — previewing Demo User book</div>' : "");
+requireUser(async u => {
+  const s = await getDoc(doc(db, "books", u.uid)), v = document.getElementById("v");
+  if (!s.exists()) v.textContent = "Nothing saved yet. Create a book first.";
+  else initViewer(JSON.parse(s.data().pages), v);
+});
+</script></body></html>

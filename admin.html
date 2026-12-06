@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="wrap"><div id="demo"></div>
+  <div class="bar"><h2 style="margin:0">Admin: saved photobooks</h2><span class="sp"></span><button class="alt" id="out">Sign out</button></div>
+  <div class="card" id="list">Loading…</div>
+</div>
+<script type="module">
+import { requireUser, logout, db, collection, getDocs, query, orderBy, DEMO_MODE } from "./js/firebase.js";
+document.getElementById("demo").insertAdjacentHTML("afterbegin", DEMO_MODE ? '<div class="demo-banner"><span class="lds"><div></div></span>Demo mode — admin view (no real data)</div>' : "");
+const out=document.getElementById("out");
+out.addEventListener("click",()=>{out.classList.add("loading");out.textContent="Signing out…";logout();});
+requireUser(async () => {
+  const l = document.getElementById("list"), s = await getDocs(query(collection(db, "books"), orderBy("updated", "desc")));
+  l.innerHTML = s.empty ? "No photobooks saved yet." : "";
+  s.forEach(d => {
+    const v = d.data(), r = document.createElement("div"), a = document.createElement("span"), b = document.createElement("span");
+    r.className = "row"; a.textContent = v.email; b.textContent = `${v.count} pages · ${new Date(v.updated).toLocaleString()}`;
+    r.append(a, b); r.onclick = () => location.href = "admin-view.html?uid=" + encodeURIComponent(d.id); l.appendChild(r);
+  });
+}, { admin: true });
+</script></body></html>

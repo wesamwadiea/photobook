@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Photobook</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="wrap"><div id="demo"></div>
+  <div class="bar"><h2 id="hi" style="margin:0"></h2><span class="sp"></span><button class="alt" id="out">Sign out</button></div>
+  <div class="card" id="box" style="text-align:center">Loading…</div>
+</div>
+<script type="module">
+import { requireUser, logout, db, doc, getDoc, DEMO_MODE } from "./js/firebase.js";
+import { onAuthStateChanged, auth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+document.getElementById("demo").insertAdjacentHTML("afterbegin", DEMO_MODE ? '<div class="demo-banner"><span class="lds"><div></div></span>Demo mode — signed in as Demo User</div>' : "");
+const out=document.getElementById("out");
+out.addEventListener("click",()=>{out.classList.add("loading");out.textContent="Signing out…";logout();});
+requireUser(async u => {
+  document.getElementById("hi").textContent = "Hello, " + (u.displayName || u.email);
+  const s = await getDoc(doc(db, "books", u.uid)), box = document.getElementById("box");
+  if (!s.exists()) box.innerHTML = `<p>You have no photobook yet.</p><div class="mock">Your<br>book</div><a class="btn" href="editor.html">Create my photobook</a>`;
+  else { const d = s.data(); box.innerHTML = `<div class="mock">${d.count}<br>pages</div><p>Last saved ${new Date(d.updated).toLocaleString()}</p><a class="btn" href="editor.html">Continue editing</a> <a class="btn alt" href="preview.html">Preview</a>`; }
+});
+</script></body></html>

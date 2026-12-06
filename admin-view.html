@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin: photobook</title><link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script></head>
+<body><div class="wrap"><div id="demo"></div>
+  <div class="bar"><a class="btn alt" href="admin.html">← All users</a><b id="who"></b></div>
+  <div class="card"><div id="v">Loading…</div>
+    <div style="text-align:center;margin-top:16px"><button id="dl">Download all pages (JPG)</button><p id="msg"></p></div></div>
+</div>
+<script type="module">
+import { requireUser, db, doc, getDoc, emailFolder, DEMO_MODE } from "./js/firebase.js";
+import { initViewer } from "./js/viewer.js";
+import { renderJpg } from "./js/layout.js";
+document.getElementById("demo").insertAdjacentHTML("afterbegin", DEMO_MODE ? '<div class="demo-banner"><span class="lds"><div></div></span>Demo mode — admin view (no real data)</div>' : "");
+const msg = t => document.getElementById("msg").textContent = t;
+requireUser(async () => {
+  const s = await getDoc(doc(db, "books", new URLSearchParams(location.search).get("uid")));
+  if (!s.exists()) return document.getElementById("v").textContent = "Book not found.";
+  const d = s.data(), book = JSON.parse(d.pages), folder = emailFolder(d.email);
+  document.getElementById("who").textContent = d.email;
+  initViewer(book, document.getElementById("v"));
+  const dl = document.getElementById("dl");
+  dl.onclick = async () => {
+    dl.classList.add("loading"); dl.textContent = "Rendering…";
+    const zip = new JSZip(), dir = zip.folder(folder);
+    try {
+      for (let i = 0; i < book.pages.length; i++) { msg(`Rendering page ${i+1} / ${book.pages.length}…`); dir.file(`${i+1}.jpg`, await renderJpg(book.pages[i])); }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(await zip.generateAsync({ type: "blob" })); a.download = folder + ".zip"; a.click();
+      msg(`Done: ${folder}.zip contains the folder "${folder}" with 1.jpg … ${book.pages.length}.jpg`);
+    } catch (e) { msg("Failed: " + e.message); }
+    finally { dl.classList.remove("loading"); dl.textContent = "Download all pages (JPG)"; }
+  };
+}, { admin: true });
+</script></body></html>

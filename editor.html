@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design my photobook</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="wrap"><div id="demo"></div>
+  <div class="bar"><a class="btn alt" href="dashboard.html">← Home</a><span class="sp"></span><a class="btn alt" href="preview.html" id="pv">Preview</a><button id="sv">Save</button></div>
+  <div class="card" id="setup" style="text-align:center;display:none">
+    <h2>How many pages?</h2><div class="mock" id="mk">12<br>pages</div>
+    <input id="np" type="range" min="2" max="60" value="12" style="width:80%"><p><b id="nv">12</b> pages</p><button id="mkb">Create my book</button>
+  </div>
+  <div class="card" id="ed" style="display:none">
+    <div class="bar"><button class="alt" id="pr">◀</button><b id="pn"></b><button class="alt" id="nx">▶</button><span class="sp"></span><span id="msg"></span></div>
+    <div class="page" id="pg"></div>
+    <div class="ctl">
+      <label>Photos on page <select id="n"><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option></select></label>
+      <label>Width split <input id="a" type="range" min="20" max="80"></label>
+      <label>Height split <input id="b" type="range" min="20" max="80"></label>
+    </div><div class="ctl" id="txts"></div>
+  </div>
+</div>
+<script type="module">
+import { requireUser, db, storage, doc, getDoc, setDoc, ref, uploadBytes, getDownloadURL, DEMO_MODE } from "./js/firebase.js";
+import { newPage, drawPage } from "./js/layout.js";
+document.getElementById("demo").insertAdjacentHTML("afterbegin", DEMO_MODE ? '<div class="demo-banner"><span class="lds"><div></div></span>Demo mode — edits are not persisted (no Firebase)</div>' : "");
+const $ = id => document.getElementById(id), msg = t => $("msg").textContent = t;
+let user, book, cur = 0;
+
+requireUser(async u => {
+  user = u;
+  const s = await getDoc(doc(db, "books", u.uid));
+  if (s.exists()) { book = JSON.parse(s.data().pages); openEditor(); } else $("setup").style.display = "";
+});
+$("np").oninput = () => { $("nv").textContent = $("np").value; $("mk").innerHTML = $("np").value + "<br>pages"; };
+$("mkb").onclick = () => { book = { pages: Array.from({ length: +$("np").value }, () => newPage(2)) }; $("setup").style.display = "none"; openEditor(); };
+
+function openEditor() { $("ed").style.display = ""; render(); }
+function render() {
+  const p = book.pages[cur];
+  $("pn").textContent = `Page ${cur+1} / ${book.pages.length}`;
+  $("n").value = p.n; $("a").value = p.a * 100; $("b").value = p.b * 100;
+  draw(); texts();
+}
+const draw = () => drawPage($("pg"), book.pages[cur], pick);
+function texts() {
+  const p = book.pages[cur], t = $("txts"); t.innerHTML = "";
+  for (let i = 0; i < p.n; i++) {
+    const l = document.createElement("label"), inp = document.createElement("input");
+    l.textContent = "Text " + (i + 1) + " "; inp.type = "text"; inp.maxLength = 80; inp.value = p.cells[i].txt;
+    inp.oninput = () => { p.cells[i].txt = inp.value; draw(); };
+    l.appendChild(inp); t.appendChild(l);
+  }
+}
+$("n").onchange = e => { book.pages[cur].n = +e.target.value; draw(); texts(); };
+$("a").oninput = e => { book.pages[cur].a = e.target.value / 100; draw(); };
+$("b").oninput = e => { book.pages[cur].b = e.target.value / 100; draw(); };
+$("pr").onclick = () => { if (cur > 0) { cur--; render(); } };
+$("nx").onclick = () => { if (cur < book.pages.length - 1) { cur++; render(); } };
+
+// "+" button: opens the phone/computer gallery picker (the browser asks the user's permission itself)
+function pick(i) {
+  const f = document.createElement("input"); f.type = "file"; f.accept = "image/*";
+  f.onchange = async () => {
+    if (!f.files[0]) return; msg("Loading photo…");
+    try {
+      if (DEMO_MODE) {
+        // Demo mode: use a local object URL instead of Firebase Storage
+        book.pages[cur].cells[i].img = URL.createObjectURL(f.files[0]);
+        msg(""); draw();
+        return;
+      }
+      const blob = await shrink(f.files[0]);
+      const r = ref(storage, `photos/${user.uid}/${Date.now()}_${i}.jpg`);
+      await uploadBytes(r, blob, { contentType: "image/jpeg" });
+      book.pages[cur].cells[i].img = await getDownloadURL(r);
+      msg(""); draw();
+    } catch (e) { msg("Upload failed: " + e.message); }
+  };
+  f.click();
+}
+function shrink(file) {   // resize to max 2000px so uploads are fast but still print-friendly
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => { const k = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = im.width * k; c.height = im.height * k; c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error("bad image")), "image/jpeg", .88); };
+    im.onerror = () => rej(new Error("cannot read image")); im.src = URL.createObjectURL(file);
+  });
+}
+$("sv").onclick = async () => {
+  if (!book) return;
+  const btn = $("sv"); btn.classList.add("loading"); btn.textContent = "Saving…";
+  try {
+    await setDoc(doc(db, "books", user.uid), { name: user.displayName || "", email: user.email, count: book.pages.length, pages: JSON.stringify(book), updated: Date.now() });
+    msg("Saved ✔");
+  } catch (e) { msg("Save failed: " + e.message); }
+  finally { btn.classList.remove("loading"); btn.textContent = "Save"; }
+};
+</script></body></html>
